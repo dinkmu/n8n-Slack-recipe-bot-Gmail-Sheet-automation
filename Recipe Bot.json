@@ -1,0 +1,217 @@
+{
+  "name": "Recipe Bot",
+  "nodes": [
+    {
+      "parameters": {
+        "trigger": [
+          "app_mention"
+        ],
+        "channelId": {
+          "__rl": true,
+          "value": "C0D0AMUU5K9",
+          "mode": "list",
+          "cachedResultName": "all-gen-ai-n8n"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.slackTrigger",
+      "typeVersion": 1,
+      "position": [
+        -656,
+        0
+      ],
+      "id": "462d4dcf-cc36-42c4-a603-c2e0aedea22b",
+      "name": "Slack Trigger",
+      "webhookId": "e977482c-a7f0-4a7b-8542-9e9a09fe2401",
+      "credentials": {
+        "slackApi": {
+          "id": "soyBwzPnHoPPLzot",
+          "name": "Slack account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d0c95ba9-44d7-4d43-8bff-8c50a5adfb4b",
+              "name": "recipe",
+              "value": "={{ $json.text.replace(/<@[^>]+>/g, '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "bf87aa3f-84ad-411b-98b0-5270016307fb",
+              "name": "channel",
+              "value": "={{ $json.channel }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -480,
+        0
+      ],
+      "id": "69a81485-ee04-4933-8049-a62716e8c0e4",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a kitchen assistant in Slack.\n\nThe user typed this recipe name: \"{{ $json.recipe }}\"\n\nIf it is a real dish:\n- Start with: To make <dish name> you'll need:\n- List the ingredients with approximate quantities for 2 servings, one per line, each starting with \"• \".\n- Keep it short and practical. No cooking steps.\n\nIf it is empty, unclear or not a dish, reply only with:\nSorry, I didn't recognise that recipe. Please try again with a dish name, for example: Paneer Butter Masala\n\nUse plain text only. Do not use markdown symbols such as ** or #.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        -256,
+        0
+      ],
+      "id": "2934ee24-16b9-424e-97f3-456f545c7ea6",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -256,
+        192
+      ],
+      "id": "c1acf344-0362-452e-9bef-5ed1d823ce98",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "wQVHnStiNqzBnTt2",
+          "name": "OpenAI account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $input.first().json.text ?? '';\n\nconst message = text\n  .replace(/\\*\\*|#+ /g, '')     // remove stray markdown\n  .replace(/[ \\t]+\\n/g, '\\n')   // remove spaces at line ends\n  .trim();\n\nreturn [{\n  json: {\n    message: message || 'Sorry, something went wrong. Please try the recipe name again.',\n    channel: $('Edit Fields').first().json.channel\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        96,
+        0
+      ],
+      "id": "76ea614e-ed4f-402c-bc45-d0c077153220",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $json.channel }}",
+          "mode": "id"
+        },
+        "text": "={{ $json.message }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        320,
+        0
+      ],
+      "id": "34c7fd00-60ae-4a1b-8c4f-df3eeca2c392",
+      "name": "Send a message",
+      "webhookId": "86498bf7-1808-47d8-8622-f53800024f03",
+      "credentials": {
+        "slackApi": {
+          "id": "soyBwzPnHoPPLzot",
+          "name": "Slack account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Slack Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "e9f4285a-bdff-48f6-b8e9-6d0f880f6a8b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "55bcec61193b097c4072cf3db59f3ad431e67d20a0f4571eeb358ec8db74b552"
+  },
+  "nodeGroups": [],
+  "id": "H0mbwa9J9VnATbcp",
+  "tags": []
+}

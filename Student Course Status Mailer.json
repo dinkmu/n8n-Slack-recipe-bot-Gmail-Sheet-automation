@@ -1,0 +1,182 @@
+{
+  "name": "Student Course Status Mailer",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "dfb1b5fd-63a9-46e6-8c9a-076f7d7334ef",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1Hgb3woNjYLsnijkJwKglokqYx5GxJ0TOWvhKdLxXBD0",
+          "mode": "list",
+          "cachedResultName": "Student Data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Hgb3woNjYLsnijkJwKglokqYx5GxJ0TOWvhKdLxXBD0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Student",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Hgb3woNjYLsnijkJwKglokqYx5GxJ0TOWvhKdLxXBD0/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "id": "3be09ee7-937a-4c26-ae39-e5e775adbe98",
+      "name": "Get row(s) in sheet",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "WcobTRPXnYQm7O7q",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "32257496-4fb5-4b11-9ba0-cab699adf705",
+              "leftValue": "={{ $json.Name }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ],
+      "id": "f4dca4f1-87fa-49fa-a85e-db54b7ffd96f",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(item => item.json);\n\nconst list = rows.map((row, i) =>\n  `${i + 1}. Name: ${row.Name}\\n   Course: ${row.Course || 'Not given'}\\n   Status: ${row.Status || 'Not given'}`\n).join('\\n\\n');\n\nconst today = $now.toFormat('dd LLL yyyy');\n\nreturn [{\n  json: {\n    subject: `Student Course Summary - ${today}`,\n    body: `Hi,\n\nHere is the latest data from the sheet (${rows.length} records):\n\n${list}\n\nRegards,\nYour Automation Bot`\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        688,
+        -16
+      ],
+      "id": "f80e36f8-4a59-423e-a90f-05a6173f11f5",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "sendTo": "dinkmu@gmail.com",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.body.replace(/ {3}/g, '&nbsp;&nbsp;&nbsp;').replace(/\\n/g, '<br>') }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        928,
+        -16
+      ],
+      "id": "18782464-82c9-4f2e-b7bb-d67c1cd892ce",
+      "name": "Send a message",
+      "webhookId": "a9c8dcff-34eb-4f00-8eae-fdfc970eda8d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "1KlmAd0hoU7PKS5n",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "0eef16eb-8a74-4ad8-976e-1ff257da3d65",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "55bcec61193b097c4072cf3db59f3ad431e67d20a0f4571eeb358ec8db74b552"
+  },
+  "nodeGroups": [],
+  "id": "YRQQVw2y1zsm098V",
+  "tags": []
+}
